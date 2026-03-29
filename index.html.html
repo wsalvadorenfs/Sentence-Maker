@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentence Maker! 🐾</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow: #FFD93D;
+    --yellow-dark: #e6b800;
+    --green: #6BCB77;
+    --green-dark: #4aaa56;
+    --blue: #4D96FF;
+    --blue-dark: #2070e0;
+    --red: #FF6B6B;
+    --red-dark: #e04040;
+    --orange: #FF9F43;
+    --orange-dark: #e07d10;
+    --bg: #1a73e8;
+    --white: #ffffff;
+    --shadow: 0 4px 0px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Floating background shapes */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -100px; left: -100px;
+    width: 400px; height: 400px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -100px; right: -100px;
+    width: 500px; height: 500px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .slide-counter {
+    font-family: 'Fredoka One', cursive;
+    color: rgba(255,255,255,0.85);
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 28px;
+    padding: 32px 36px;
+    width: 100%;
+    max-width: 820px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    position: relative;
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.2rem;
+    color: #1a1a2e;
+    letter-spacing: 1px;
+  }
+
+  .animal-emoji {
+    font-size: 100px;
+    line-height: 1;
+    animation: float 3s ease-in-out infinite;
+    text-align: center;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .drop-zone-wrapper {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .drop-label {
+    font-family: 'Fredoka One', cursive;
+    color: #555;
+    font-size: 0.95rem;
+    letter-spacing: 0.5px;
+  }
+
+  .drop-zone {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 68px;
+    width: 100%;
+    background: #f0f4ff;
+    border: 3px dashed #b0c0f0;
+    border-radius: 18px;
+    padding: 12px 16px;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .drop-zone.drag-over {
+    background: #e0e8ff;
+    border-color: #4D96FF;
+  }
+
+  .blocks-area-wrapper {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .blocks-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    min-height: 60px;
+    width: 100%;
+    padding: 8px 0;
+  }
+
+  /* LEGO-style blocks */
+  .block {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.05rem;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    position: relative;
+    white-space: nowrap;
+    border: none;
+    /* LEGO stud on top */
+  }
+
+  .block::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 8px;
+    border-radius: 4px 4px 0 0;
+    background: inherit;
+    filter: brightness(1.15);
+  }
+
+  .block:active { cursor: grabbing; }
+
+  .block:hover {
+    transform: translateY(-3px) scale(1.05);
+  }
+
+  .block.dragging {
+    opacity: 0.4;
+    transform: scale(0.95);
+  }
+
+  /* Color coding */
+  .block-the {
+    background: var(--yellow);
+    color: #5a3e00;
+    box-shadow: var(--shadow) var(--yellow-dark);
+  }
+  .block-animal {
+    background: var(--green);
+    color: #1a4d20;
+    box-shadow: var(--shadow) var(--green-dark);
+  }
+  .block-hasgot {
+    background: var(--blue);
+    color: #001a5e;
+    box-shadow: var(--shadow) var(--blue-dark);
+  }
+  .block-number {
+    background: var(--red);
+    color: #5a0000;
+    box-shadow: var(--shadow) var(--red-dark);
+  }
+  .block-bodypart {
+    background: var(--orange);
+    color: #4d2000;
+    box-shadow: var(--shadow) var(--orange-dark);
+  }
+
+  /* Check button */
+  .btn-check {
+    background: linear-gradient(135deg, #6BCB77, #4aaa56);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 36px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #2d7a38;
+    transition: transform 0.1s, box-shadow 0.1s;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+  .btn-check:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #2d7a38; }
+  .btn-check:active { transform: translateY(3px); box-shadow: 0 2px 0 #2d7a38; }
+
+  /* Navigation */
+  .nav-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  .btn-nav {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 2px solid rgba(255,255,255,0.5);
+    border-radius: 50px;
+    padding: 10px 28px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 1px;
+  }
+  .btn-nav:hover { background: rgba(255,255,255,0.35); transform: scale(1.05); }
+  .btn-nav:disabled { opacity: 0.3; cursor: default; }
+
+  /* Feedback overlay */
+  .feedback-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .feedback-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .feedback-overlay.correct { background: rgba(107,203,119,0.92); }
+  .feedback-overlay.wrong { background: rgba(255,107,107,0.88); }
+
+  .feedback-emoji {
+    font-size: 6rem;
+    animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .feedback-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: 3rem;
+    color: white;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.1s both;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  @keyframes pop {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  /* Confetti */
+  .confetti-piece {
+    position: fixed;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    animation: confettiFall 1.2s ease-in forwards;
+    pointer-events: none;
+    z-index: 101;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Dot progress bar */
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 820px;
+    margin-bottom: 8px;
+  }
+  .dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    transition: background 0.3s;
+  }
+  .dot.done { background: #6BCB77; }
+  .dot.current { background: white; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.9);
+  }
+  .legend-dot {
+    width: 14px; height: 14px;
+    border-radius: 4px;
+  }
+
+  .reset-btn {
+    position: absolute;
+    top: 14px; right: 18px;
+    background: none;
+    border: 2px solid #ddd;
+    border-radius: 50px;
+    padding: 4px 14px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #aaa;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: #FF6B6B; color: #FF6B6B; }
+</style>
+</head>
+<body>
+
+<div class="progress-dots" id="progressDots"></div>
+<div class="slide-counter" id="slideCounter">Sentence 1 of 25</div>
+
+<div class="card" id="mainCard">
+  <button class="reset-btn" onclick="resetSlide()">🔄 Reset</button>
+  <div class="card-header">
+    <h1>🐾 Sentence Maker!</h1>
+  </div>
+
+  <div class="animal-emoji" id="animalImg"></div>
+
+  <div class="drop-zone-wrapper">
+    <div class="drop-label">👇 Build the sentence here:</div>
+    <div class="drop-zone" id="dropZone"></div>
+  </div>
+
+  <div class="blocks-area-wrapper">
+    <div class="drop-label">✋ Drag the blocks:</div>
+    <div class="blocks-area" id="blocksArea"></div>
+  </div>
+
+  <button class="btn-check" onclick="checkAnswer()">Check! ✅</button>
+</div>
+
+<div class="nav-row">
+  <button class="btn-nav" id="btnPrev" onclick="navigate(-1)">← Back</button>
+  <button class="btn-nav" id="btnNext" onclick="navigate(1)">Next →</button>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#FFD93D"></div> THE</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#6BCB77"></div> ANIMAL</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#4D96FF"></div> HAS GOT</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#FF6B6B"></div> NUMBER</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#FF9F43"></div> BODY PART</div>
+</div>
+
+<!-- Feedback overlay -->
+<div class="feedback-overlay" id="feedbackOverlay">
+  <div class="feedback-emoji" id="feedbackEmoji"></div>
+  <div class="feedback-text" id="feedbackText"></div>
+</div>
+
+<script>
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const sentences = shuffle([
+  { animal: "dog",       number: "four",  part: "legs"     },
+  { animal: "dog",       number: "one",   part: "tail"     },
+  { animal: "dog",       number: "two",   part: "eyes"     },
+  { animal: "cat",       number: "four",  part: "legs"     },
+  { animal: "cat",       number: "one",   part: "tail"     },
+  { animal: "cat",       number: "two",   part: "ears"     },
+  { animal: "parrot",    number: "two",   part: "wings"    },
+  { animal: "parrot",    number: "two",   part: "legs"     },
+  { animal: "parrot",    number: "two",   part: "eyes"     },
+  { animal: "fish",      number: "one",   part: "tail"     },
+  { animal: "fish",      number: "two",   part: "eyes"     },
+  { animal: "fish",      number: "two",   part: "fins"     },
+  { animal: "hamster",   number: "four",  part: "legs"     },
+  { animal: "hamster",   number: "two",   part: "ears"     },
+  { animal: "hamster",   number: "one",   part: "tail"     },
+  { animal: "guinea pig",number: "four",  part: "legs"     },
+  { animal: "guinea pig",number: "two",   part: "ears"     },
+  { animal: "guinea pig",number: "two",   part: "eyes"     },
+  { animal: "dog",       number: "two",   part: "ears"     },
+  { animal: "cat",       number: "two",   part: "eyes"     },
+  { animal: "parrot",    number: "one",   part: "tail"     },
+  { animal: "hamster",   number: "two",   part: "eyes"     },
+  { animal: "guinea pig",number: "one",   part: "tail"     },
+  { animal: "dog",       number: "four",  part: "legs"     },
+  { animal: "cat",       number: "two",   part: "ears"     },
+]);
+
+// Cute animal emoji as fallback, plus SVG animals
+const animalEmojis = {
+  dog:         "🐶",
+  cat:         "🐱",
+  parrot:      "🦜",
+  fish:        "🐟",
+  hamster:     "🐹",
+  "guinea pig":"🐾",
+};
+
+const correctMessages = [
+  { emoji: "🎉", text: "Yay! That's correct!" },
+  { emoji: "⭐", text: "You did it! Amazing!" },
+  { emoji: "🏆", text: "Excellent work!" },
+  { emoji: "🌟", text: "Superstar! Well done!" },
+  { emoji: "🎊", text: "Fantastic! Correct!" },
+  { emoji: "🦄", text: "Wow, you're a star!" },
+  { emoji: "🚀", text: "Brilliant! Correct!" },
+  { emoji: "💪", text: "You rock! Perfect!" },
+  { emoji: "🎈", text: "Hooray! Great job!" },
+  { emoji: "🥳", text: "Party time! Correct!" },
+];
+
+const wrongMessages = [
+  { emoji: "🤔", text: "Hmm, try again!" },
+  { emoji: "💪", text: "Almost! Try once more!" },
+  { emoji: "🙈", text: "Oops! Have another go!" },
+  { emoji: "🔄", text: "Not quite! Try again!" },
+  { emoji: "😅", text: "Close! One more try!" },
+];
+
+let currentSlide = 0;
+let completed = new Array(25).fill(false);
+let dragSrc = null;
+let dragOrigin = null; // 'blocks' or 'drop'
+
+function buildProgressDots() {
+  const container = document.getElementById('progressDots');
+  container.innerHTML = '';
+  sentences.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === currentSlide ? ' current' : '') + (completed[i] ? ' done' : '');
+    container.appendChild(dot);
+  });
+}
+
+function loadSlide(index) {
+  const s = sentences[index];
+  document.getElementById('slideCounter').textContent = `Sentence ${index + 1} of 25`;
+
+  // Animal emoji
+  const imgKey = s.animal;
+  const img = document.getElementById('animalImg');
+  img.textContent = animalEmojis[imgKey] || "🐾";
+
+  // Clear zones
+  document.getElementById('dropZone').innerHTML = '';
+  const blocksArea = document.getElementById('blocksArea');
+  blocksArea.innerHTML = '';
+
+  // Create blocks
+  const blocks = [
+    { text: 'The',      cls: 'block-the',      id: 'b-the'    },
+    { text: s.animal,   cls: 'block-animal',   id: 'b-animal' },
+    { text: 'has got',  cls: 'block-hasgot',   id: 'b-hasgot' },
+    { text: s.number,   cls: 'block-number',   id: 'b-number' },
+    { text: s.part,     cls: 'block-bodypart', id: 'b-part'   },
+  ];
+
+  const shuffled = shuffle(blocks);
+  shuffled.forEach(b => {
+    const el = createBlock(b.text, b.cls, b.id);
+    blocksArea.appendChild(el);
+  });
+
+  buildProgressDots();
+  updateNavButtons();
+}
+
+function createBlock(text, cls, id) {
+  const el = document.createElement('div');
+  el.className = `block ${cls}`;
+  el.textContent = text;
+  el.draggable = true;
+  el.dataset.id = id;
+  el.dataset.cls = cls;
+  el.dataset.text = text;
+
+  el.addEventListener('dragstart', onDragStart);
+  el.addEventListener('dragend', onDragEnd);
+
+  // Touch support
+  el.addEventListener('touchstart', onTouchStart, { passive: true });
+  el.addEventListener('touchmove', onTouchMove, { passive: false });
+  el.addEventListener('touchend', onTouchEnd);
+
+  return el;
+}
+
+// Drag & Drop
+function onDragStart(e) {
+  dragSrc = e.target;
+  dragOrigin = e.target.parentElement.id === 'dropZone' ? 'drop' : 'blocks';
+  e.target.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function onDragEnd(e) {
+  e.target.classList.remove('dragging');
+}
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+  e.dataTransfer.dropEffect = 'move';
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (dragSrc) {
+    // Remove from source, place in drop zone
+    dragSrc.parentElement.removeChild(dragSrc);
+    dragSrc.classList.remove('dragging');
+    dropZone.appendChild(dragSrc);
+  }
+});
+
+const blocksArea2 = document.getElementById('blocksArea');
+blocksArea2.addEventListener('dragover', e => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+});
+blocksArea2.addEventListener('drop', e => {
+  e.preventDefault();
+  if (dragSrc && dragOrigin === 'drop') {
+    dragSrc.parentElement.removeChild(dragSrc);
+    dragSrc.classList.remove('dragging');
+    document.getElementById('blocksArea').appendChild(dragSrc);
+  }
+});
+
+// Touch drag support
+let touchBlock = null;
+let touchClone = null;
+let touchOffX = 0, touchOffY = 0;
+
+function onTouchStart(e) {
+  touchBlock = e.currentTarget;
+  const rect = touchBlock.getBoundingClientRect();
+  const touch = e.touches[0];
+  touchOffX = touch.clientX - rect.left;
+  touchOffY = touch.clientY - rect.top;
+
+  touchClone = touchBlock.cloneNode(true);
+  touchClone.style.cssText = `
+    position: fixed;
+    z-index: 9999;
+    opacity: 0.85;
+    pointer-events: none;
+    transform: scale(1.1);
+    transition: none;
+    left: ${rect.left}px;
+    top: ${rect.top}px;
+    width: ${rect.width}px;
+  `;
+  document.body.appendChild(touchClone);
+  touchBlock.style.opacity = '0.3';
+}
+
+function onTouchMove(e) {
+  e.preventDefault();
+  const touch = e.touches[0];
+  touchClone.style.left = `${touch.clientX - touchOffX}px`;
+  touchClone.style.top = `${touch.clientY - touchOffY}px`;
+}
+
+function onTouchEnd(e) {
+  if (!touchClone) return;
+  const touch = e.changedTouches[0];
+  const dropZoneEl = document.getElementById('dropZone');
+  const blocksAreaEl = document.getElementById('blocksArea');
+  const dropRect = dropZoneEl.getBoundingClientRect();
+  const blocksRect = blocksAreaEl.getBoundingClientRect();
+
+  document.body.removeChild(touchClone);
+  touchClone = null;
+  touchBlock.style.opacity = '1';
+
+  const x = touch.clientX, y = touch.clientY;
+
+  if (x >= dropRect.left && x <= dropRect.right && y >= dropRect.top && y <= dropRect.bottom) {
+    if (touchBlock.parentElement !== dropZoneEl) {
+      touchBlock.parentElement.removeChild(touchBlock);
+      dropZoneEl.appendChild(touchBlock);
+    }
+  } else if (x >= blocksRect.left && x <= blocksRect.right && y >= blocksRect.top && y <= blocksRect.bottom) {
+    if (touchBlock.parentElement !== blocksAreaEl) {
+      touchBlock.parentElement.removeChild(touchBlock);
+      blocksAreaEl.appendChild(touchBlock);
+    }
+  }
+  touchBlock = null;
+}
+
+function checkAnswer() {
+  const s = sentences[currentSlide];
+  const correct = ['The', s.animal, 'has got', s.number, s.part];
+
+  const dropZoneEl = document.getElementById('dropZone');
+  const placed = Array.from(dropZoneEl.children).map(b => b.dataset.text);
+
+  const isCorrect = placed.length === 5 &&
+    placed[0] === correct[0] &&
+    placed[1] === correct[1] &&
+    placed[2] === correct[2] &&
+    placed[3] === correct[3] &&
+    placed[4] === correct[4];
+
+  if (isCorrect) {
+    completed[currentSlide] = true;
+    const msg = correctMessages[Math.floor(Math.random() * correctMessages.length)];
+    showFeedback(true, msg.emoji, msg.text);
+    spawnConfetti();
+    buildProgressDots();
+  } else {
+    const msg = wrongMessages[Math.floor(Math.random() * wrongMessages.length)];
+    showFeedback(false, msg.emoji, msg.text);
+  }
+}
+
+function showFeedback(correct, emoji, text) {
+  const overlay = document.getElementById('feedbackOverlay');
+  document.getElementById('feedbackEmoji').textContent = emoji;
+  document.getElementById('feedbackText').textContent = text;
+  overlay.className = 'feedback-overlay show ' + (correct ? 'correct' : 'wrong');
+
+  setTimeout(() => {
+    overlay.className = 'feedback-overlay';
+    if (correct) {
+      // Auto advance after correct
+      setTimeout(() => {
+        if (currentSlide < 24) navigate(1);
+      }, 300);
+    }
+  }, 1800);
+}
+
+function spawnConfetti() {
+  const colors = ['#FFD93D','#6BCB77','#4D96FF','#FF6B6B','#FF9F43','#fff'];
+  for (let i = 0; i < 40; i++) {
+    setTimeout(() => {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.cssText = `
+        left: ${Math.random() * 100}vw;
+        top: -20px;
+        background: ${colors[Math.floor(Math.random() * colors.length)]};
+        animation-duration: ${0.8 + Math.random() * 0.8}s;
+        animation-delay: ${Math.random() * 0.4}s;
+        transform: rotate(${Math.random()*360}deg);
+      `;
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), 1500);
+    }, i * 20);
+  }
+}
+
+function navigate(dir) {
+  const next = currentSlide + dir;
+  if (next >= 0 && next < 25) {
+    currentSlide = next;
+    loadSlide(currentSlide);
+  }
+}
+
+function resetSlide() {
+  loadSlide(currentSlide);
+}
+
+function updateNavButtons() {
+  document.getElementById('btnPrev').disabled = currentSlide === 0;
+  document.getElementById('btnNext').disabled = currentSlide === 24;
+}
+
+// Click on block in drop zone returns it to blocks
+document.getElementById('dropZone').addEventListener('click', e => {
+  const block = e.target.closest('.block');
+  if (block) {
+    block.parentElement.removeChild(block);
+    document.getElementById('blocksArea').appendChild(block);
+  }
+});
+
+// Init
+loadSlide(0);
+</script>
+</body>
+</html>
